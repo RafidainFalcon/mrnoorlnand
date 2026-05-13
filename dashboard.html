@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0f14" />
+  <title>لوحة التحكم - نظام إدارة الموظفين</title>
+
+  <link rel="icon" href="./logo.jpg" type="image/jpeg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Tajawal:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="modal-overlay" id="modalOverlay" tabindex="-1" aria-hidden="true" style="display:none;">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 id="modalTitle">تأكيد الحذف</h3>
+        <button class="icon-btn" id="modalCloseBtn" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody">هل أنت متأكد من حذف هذا الموظف؟</div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="modalCancelBtn">إلغاء</button>
+        <button class="btn btn-danger" id="modalConfirmBtn">حذف</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="appShell" class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-logo">
+          <img src="./logo.jpg" alt="شعار" />
+        </div>
+        <div class="sidebar-brand">نظام إدارة الموظفين</div>
+      </div>
+
+      <nav class="nav" aria-label="التنقل">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">📊</span>
+          <span class="nav-text">لوحة التحكم</span>
+        </button>
+        <button class="nav-item" data-view="employees">
+          <span class="nav-icon">👥</span>
+          <span class="nav-text">إدارة الموظفين</span>
+        </button>
+        <button class="nav-item" data-view="finance">
+          <span class="nav-icon">💰</span>
+          <span class="nav-text">الرواتب والسحوبات</span>
+        </button>
+        <button class="nav-item" data-view="attendance">
+          <span class="nav-icon">🗓️</span>
+          <span class="nav-text">الحضور والانصراف</span>
+        </button>
+        <button class="nav-item" data-view="archive">
+          <span class="nav-icon">🗃️</span>
+          <span class="nav-text">الأرشيف الشهري</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-text">الإعدادات</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button class="btn btn-ghost btn-logout" id="logoutBtn">
+          <span class="nav-icon">🚪</span>
+          <span>تسجيل خروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <section class="main" id="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-title" id="pageTitle">لوحة التحكم</div>
+        </div>
+
+        <div class="topbar-center">
+          <div class="live-clock">
+            <span class="clock-icon">⏱️</span>
+            <span id="liveClock">--:--:--</span>
+            <span class="clock-divider">|</span>
+            <span id="liveDate">--/--/----</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="month-badge">
+            <span class="month-label">الشهر الحالي:</span>
+            <span id="currentMonthYear">--</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="content" id="content">
+        <div class="view" data-view-pane="dashboard">
+          <div class="grid grid-3">
+            <div class="card stat-card">
+              <div class="card-glow"></div>
+              <div class="stat-header">
+                <div class="stat-icon">👥</div>
+                <div class="stat-meta">
+                  <div class="stat-label">إجمالي الموظفين</div>
+                  <div class="stat-value" id="statTotalEmployees">0</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card stat-card">
+              <div class="card-glow"></div>
+              <div class="stat-header">
+                <div class="stat-icon">💳</div>
+                <div class="stat-meta">
+                  <div class="stat-label">إجمالي الرواتب (الشهر)</div>
+                  <div class="stat-value" id="statTotalSalaries">0</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card stat-card">
+              <div class="card-glow"></div>
+              <div class="stat-header">
+                <div class="stat-icon">🏦</div>
+                <div class="stat-meta">
+                  <div class="stat-label">إجمالي السحوبات (الشهر)</div>
+                  <div class="stat-value" id="statTotalWithdrawals">0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-2 margin-top">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">ملخص الحالة المالية</div>
+                  <div class="card-sub">الرصيد المتبقي محسوب تلقائياً حسب السحوبات</div>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <div class="grid grid-3">
+                  <div class="mini-stat">
+                    <div class="mini-label">متبقي إجمالي</div>
+                    <div class="mini-value" id="statTotalRemaining">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">عدد السحوبات</div>
+                    <div class="mini-value" id="statWithdrawalCount">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">موظفون لديهم سحب</div>
+                    <div class="mini-value" id="statEmployeesWithWithdrawals">0</div>
+                  </div>
+                </div>
+
+                <div class="separator"></div>
+
+                <div class="table-wrap">
+                  <table class="table" aria-label="ملخص الرواتب">
+                    <thead>
+                      <tr>
+                        <th>الموظف</th>
+                        <th>الراتب الشهري</th>
+                        <th>السحوبات</th>
+                        <th>المتبقي</th>
+                      </tr>
+                    </thead>
+                    <tbody id="topEmployeesFinanceRows"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">إحصاءات الحضور (الشهر)</div>
+                  <div class="card-sub">حضور/غياب/تأخر - حسب التحديث اليومي</div>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <div class="chart-wrap">
+                  <canvas id="attendanceChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-2 margin-top">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">السحوبات (الشهر)</div>
+                  <div class="card-sub">توزيع السحوبات حسب الموظف</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-wrap">
+                  <canvas id="withdrawalsChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">نظرة سريعة</div>
+                  <div class="card-sub">إحصاءات الحضور - حتى الآن</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="grid grid-3">
+                  <div class="mini-stat">
+                    <div class="mini-label">عدد الحضور</div>
+                    <div class="mini-value" id="statTotalAttendance">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">عدد الغياب</div>
+                    <div class="mini-value" id="statTotalAbsence">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">عدد التأخر</div>
+                    <div class="mini-value" id="statTotalDelay">0</div>
+                  </div>
+                </div>
+
+                <div class="separator"></div>
+
+                <div class="timeline" id="latestActivity"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EMPLOYEES VIEW -->
+        <div class="view" data-view-pane="employees" hidden>
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">إضافة/تعديل موظف</div>
+                  <div class="card-sub">مع دعم رفع الصورة وحفظ البيانات محلياً</div>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <form id="employeeForm" class="form-grid" enctype="multipart/form-data">
+                  <input type="hidden" id="employeeId" />
+
+                  <div class="field">
+                    <label for="empFullName">الاسم الكامل</label>
+                    <input id="empFullName" type="text" required placeholder="مثال: أحمد محمد" />
+                  </div>
+
+                  <div class="field">
+                    <label for="empJobTitle">المسمى الوظيفي</label>
+                    <input id="empJobTitle" type="text" required placeholder="مثال: محاسب" />
+                  </div>
+
+                  <div class="field">
+                    <label for="empMonthlySalary">الراتب الشهري</label>
+                    <input id="empMonthlySalary" type="number" min="0" step="1" required placeholder="مثال: 5000" />
+                  </div>
+
+                  <div class="field">
+                    <label for="empStartDate">تاريخ أول عمل</label>
+                    <input id="empStartDate" type="date" required />
+                  </div>
+
+                  <div class="field">
+                    <label for="empPhone">رقم الهاتف</label>
+                    <input id="empPhone" type="tel" dir="ltr" required placeholder="07XXXXXXXX" />
+                  </div>
+
+                  <div class="field">
+                    <label for="empPhoto">صورة الموظف (اختياري)</label>
+                    <input id="empPhoto" type="file" accept="image/*" />
+                  </div>
+
+                  <div class="field field-full">
+                    <label for="empNotes">ملاحظات</label>
+                    <textarea id="empNotes" rows="3" placeholder="ملاحظات إضافية..."></textarea>
+                  </div>
+
+                  <div class="field field-full photo-preview-wrap" id="photoPreviewWrap" hidden>
+                    <label>معاينة الصورة</label>
+                    <div class="photo-preview">
+                      <img id="photoPreviewImg" alt="معاينة" />
+                    </div>
+                  </div>
+
+                  <div class="form-actions field-full">
+                    <button class="btn btn-gold" type="submit" id="saveEmployeeBtn">
+                      <span class="btn-text">حفظ</span>
+                    </button>
+                    <button class="btn btn-ghost" type="button" id="resetEmployeeBtn">تفريغ الحقول</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">بحث وتصفية الموظفين</div>
+                  <div class="card-sub">نتائج فورية مع بحث بالاسم أو المسمى أو الهاتف</div>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <div class="filter-row">
+                  <div class="field">
+                    <label for="empSearch">بحث</label>
+                    <input id="empSearch" type="text" placeholder="ابحث..." />
+                  </div>
+                  <div class="field">
+                    <label for="empSort">ترتيب</label>
+                    <select id="empSort">
+                      <option value="name_asc">الاسم (تصاعدي)</option>
+                      <option value="salary_desc">الراتب (تنازلي)</option>
+                      <option value="name_desc">الاسم (تنازلي)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="table-wrap margin-top">
+                  <table class="table" aria-label="جدول الموظفين">
+                    <thead>
+                      <tr>
+                        <th>الصورة</th>
+                        <th>الاسم</th>
+                        <th>الوظيفة</th>
+                        <th>الراتب</th>
+                        <th>الهاتف</th>
+                        <th>إجراءات</th>
+                      </tr>
+                    </thead>
+                    <tbody id="employeesTableBody"></tbody>
+                  </table>
+                </div>
+
+                <div class="empty-state" id="employeesEmpty" hidden>
+                  لا يوجد موظفون. أضف موظفاً للبدء.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FINANCE VIEW -->
+        <div class="view" data-view-pane="finance" hidden>
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">إضافة سحب راتب</div>
+                  <div class="card-sub">يتم خصم السحب تلقائياً من الرصيد المتبقي</div>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <form id="withdrawalForm" class="form-grid">
+                  <div class="field">
+                    <label for="withdrawalEmpSelect">الموظف</label>
+                    <select id="withdrawalEmpSelect" required></select>
+                  </div>
+
+                  <div class="field">
+                    <label for="withdrawalAmount">المبلغ</label>
+                    <input id="withdrawalAmount" type="number" min="0" step="1" required placeholder="مثال: 100" />
+                  </div>
+
+                  <div class="field">
+                    <label for="withdrawalDate">التاريخ</label>
+                    <input id="withdrawalDate" type="date" required />
+                  </div>
+
+                  <div class="field field-full">
+                    <label for="withdrawalNote">ملاحظة</label>
+                    <textarea id="withdrawalNote" rows="3" placeholder="سبب/ملاحظة..."></textarea>
+                  </div>
+
+                  <div class="form-actions field-full">
+                    <button class="btn btn-gold" type="submit">إضافة السحب</button>
+                  </div>
+                </form>
+
+                <div class="separator"></div>
+
+                <div class="grid grid-3">
+                  <div class="mini-stat">
+                    <div class="mini-label">الراتب الشهري</div>
+                    <div class="mini-value" id="finSelectedSalary">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">السحوبات (الشهر)</div>
+                    <div class="mini-value" id="finSelectedWithdrawals">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">المتبقي</div>
+                    <div class="mini-value" id="finSelectedRemaining">0</div>
+                  </div>
+                </div>
+
+                <div class="salary-status" id="salaryStatusCard">
+                  <div class="status-title">حالة الراتب</div>
+                  <div class="status-value" id="salaryStatusValue">—</div>
+                  <div class="status-sub" id="salaryStatusSub">—</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">سجل السحوبات</div>
+                  <div class="card-sub">سجل مفصل مع حفظ التاريخ والملاحظات</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="filter-row">
+                  <div class="field">
+                    <label for="withdrawalSearch">بحث</label>
+                    <input id="withdrawalSearch" type="text" placeholder="ابحث في السجل..." />
+                  </div>
+                </div>
+
+                <div class="table-wrap margin-top">
+                  <table class="table" aria-label="سجل السحوبات">
+                    <thead>
+                      <tr>
+                        <th>التاريخ</th>
+                        <th>الموظف</th>
+                        <th>المبلغ</th>
+                        <th>الملاحظة</th>
+                      </tr>
+                    </thead>
+                    <tbody id="withdrawalsTableBody"></tbody>
+                  </table>
+                </div>
+
+                <div class="empty-state" id="withdrawalsEmpty" hidden>
+                  لا توجد سحوبات لهذا الشهر.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ATTENDANCE VIEW -->
+        <div class="view" data-view-pane="attendance" hidden>
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">إدارة الحضور اليومي</div>
+                  <div class="card-sub">استخدم الأزرار لتسجيل حضور/غياب/تأخر</div>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <form id="attendanceForm" class="form-grid">
+                  <div class="field">
+                    <label for="attendanceEmpSelect">الموظف</label>
+                    <select id="attendanceEmpSelect" required></select>
+                  </div>
+
+                  <div class="field">
+                    <label for="attendanceDate">التاريخ</label>
+                    <input id="attendanceDate" type="date" required />
+                  </div>
+
+                  <div class="field field-full">
+                    <label>تسجيل اليوم</label>
+                    <div class="btn-group">
+                      <button type="button" class="btn btn-ok" data-attendance-type="present">حضر ✅</button>
+                      <button type="button" class="btn btn-miss" data-attendance-type="absent">غائب ❌</button>
+                      <button type="button" class="btn btn-warn" data-attendance-type="late">متأخر ⚠️</button>
+                    </div>
+                  </div>
+                </form>
+
+                <div class="separator"></div>
+
+                <div class="grid grid-3">
+                  <div class="mini-stat">
+                    <div class="mini-label">الحضور</div>
+                    <div class="mini-value" id="attSelectedPresent">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">الغياب</div>
+                    <div class="mini-value" id="attSelectedAbsent">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">التأخر</div>
+                    <div class="mini-value" id="attSelectedLate">0</div>
+                  </div>
+                </div>
+
+                <div class="separator"></div>
+
+                <div class="chart-wrap" style="height:260px;">
+                  <canvas id="attendanceEmployeeChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">إحصاءات شهرية - جميع الموظفين</div>
+                  <div class="card-sub">مؤشرات لحظية على مستوى النظام</div>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <div class="grid grid-3">
+                  <div class="mini-stat">
+                    <div class="mini-label">إجمالي الحضور</div>
+                    <div class="mini-value" id="attTotalPresent">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">إجمالي الغياب</div>
+                    <div class="mini-value" id="attTotalAbsent">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">إجمالي التأخر</div>
+                    <div class="mini-value" id="attTotalLate">0</div>
+                  </div>
+                </div>
+
+                <div class="separator"></div>
+
+                <div class="chart-wrap" style="height:320px;">
+                  <canvas id="attendanceMonthlyChart"></canvas>
+                </div>
+
+                <div class="separator"></div>
+
+                <div class="table-wrap">
+                  <table class="table" aria-label="ملخص حضور الموظفين">
+                    <thead>
+                      <tr>
+                        <th>الموظف</th>
+                        <th>حضور</th>
+                        <th>غياب</th>
+                        <th>تأخر</th>
+                      </tr>
+                    </thead>
+                    <tbody id="attendanceTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ARCHIVE VIEW -->
+        <div class="view" data-view-pane="archive" hidden>
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">الأرشيف الشهري</div>
+                  <div class="card-sub">يتم حفظ بيانات الشهر السابق تلقائياً عند بداية شهر جديد</div>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <div class="filter-row">
+                  <div class="field">
+                    <label for="archiveMonthSelect">اختر الشهر</label>
+                    <select id="archiveMonthSelect"></select>
+                  </div>
+                </div>
+
+                <div class="separator"></div>
+
+                <div class="grid grid-3">
+                  <div class="mini-stat">
+                    <div class="mini-label">إجمالي الرواتب</div>
+                    <div class="mini-value" id="archiveTotalSalaries">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">إجمالي السحوبات</div>
+                    <div class="mini-value" id="archiveTotalWithdrawals">0</div>
+                  </div>
+                  <div class="mini-stat">
+                    <div class="mini-label">إجمالي المتبقي</div>
+                    <div class="mini-value" id="archiveTotalRemaining">0</div>
+                  </div>
+                </div>
+
+                <div class="separator"></div>
+
+                <div class="chart-wrap" style="height:300px;">
+                  <canvas id="archiveChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">تفاصيل الأرشيف</div>
+                  <div class="card-sub">سجل السحوبات والحضور للشهر المحدد</div>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <div class="table-wrap">
+                  <table class="table" aria-label="سجل الأرشيف">
+                    <thead>
+                      <tr>
+                        <th>الموظف</th>
+                        <th>حضور</th>
+                        <th>غياب</th>
+                        <th>تأخر</th>
+                        <th>سحوبات</th>
+                      </tr>
+                    </thead>
+                    <tbody id="archiveTableBody"></tbody>
+                  </table>
+                </div>
+
+                <div class="empty-state" id="archiveEmpty" hidden>
+                  لا يوجد أرشيف سابق.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS VIEW -->
+        <div class="view" data-view-pane="settings" hidden>
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">النسخ الاحتياطي والاستعادة</div>
+                  <div class="card-sub">تصدير/استيراد قاعدة البيانات (localStorage)</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-grid">
+                  <div class="field field-full">
+                    <label>تصدير نسخة احتياطية (JSON)</label>
+                    <button class="btn btn-gold" id="backupBtn" type="button">تصدير</button>
+                  </div>
+
+                  <div class="field field-full">
+                    <label>استيراد نسخة احتياطية</label>
+                    <input id="restoreInput" type="file" accept="application/json" />
+                    <div class="small">سيتم استبدال البيانات الحالية.</div>
+                  </div>
+
+                  <div class="form-actions field-full">
+                    <button class="btn btn-danger" id="restoreBtn" type="button">استعادة الآن</button>
+                    <button class="btn btn-ghost" id="clearDataBtn" type="button">مسح البيانات</button>
+                  </div>
+                </div>
+
+                <div class="separator"></div>
+
+                <div class="small">
+                  ملاحظة: عند الاستعادة، سيتم تطبيق reset تلقائي للشهر الجديد حسب تاريخ النظام.
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <div class="card-title">أدوات التصدير للموظفين</div>
+                  <div class="card-sub">PDF / Excel</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-actions field-full" style="justify-content:flex-start; gap:12px;">
+                  <button class="btn btn-gold" id="exportPdfBtn" type="button">تصدير PDF</button>
+                  <button class="btn btn-gold" id="exportExcelBtn" type="button">تصدير Excel</button>
+                </div>
+
+                <div class="separator"></div>
+
+                <div class="small">
+                  يتم إنشاء الملف محلياً دون أي خوادم.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </div>
+
+  <div id="pdfRenderWrap" hidden>
+    <div class="pdf-head">
+      <img src="./logo.jpg" alt="شعار" />
+      <div>
+        <h2>نظام إدارة الموظفين</h2>
+        <p>تقرير الموظفين - تصدير PDF</p>
+      </div>
+    </div>
+    <table id="pdfTable" class="table"></table>
+  </div>
+
+  <script src="./script-dashboard.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0f14" />
+  <title>تسجيل الدخول - نظام إدارة الموظفين</title>
+
+  <link rel="icon" href="./logo.jpg" type="image/jpeg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Tajawal:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="modal-overlay" id="modalOverlay" tabindex="-1" aria-hidden="true" style="display:none;">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 id="modalTitle">تأكيد الحذف</h3>
+        <button class="icon-btn" id="modalCloseBtn" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody">هل أنت متأكد من حذف هذا الموظف؟</div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="modalCancelBtn">إلغاء</button>
+        <button class="btn btn-danger" id="modalConfirmBtn">حذف</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="loginView" class="view view-login">
+    <div class="login-bg" aria-hidden="true"></div>
+
+    <div class="login-card" role="region" aria-label="تسجيل الدخول">
+      <div class="login-brand">
+        <img class="brand-logo" src="./logo.jpg" alt="شعار" />
+        <div class="brand-text">
+          <div class="brand-title">نظام إدارة الموظفين</div>
+          <div class="brand-sub">لوحة إدارة احترافية - واجهة مؤسسية</div>
+        </div>
+      </div>
+
+      <div class="login-security-badge">
+        <span class="dot" aria-hidden="true"></span>
+        <span>حماية الدخول عبر جلسة محلية</span>
+      </div>
+
+      <form id="loginForm" class="login-form" autocomplete="off">
+        <div class="field">
+          <label for="username">اسم المستخدم</label>
+          <input id="username" name="username" type="text" inputmode="numeric" dir="ltr" placeholder="" required />
+        </div>
+
+        <div class="field">
+          <label for="password">كلمة المرور</label>
+          <input id="password" name="password" type="password" dir="ltr" placeholder="••••••••" required />
+        </div>
+
+        <div class="login-actions">
+          <button class="btn btn-gold" type="submit" id="loginBtn">
+            <span class="btn-loading" aria-hidden="true"></span>
+            <span class="btn-text">دخول</span>
+          </button>
+        </div>
+
+        <div class="login-hint" hidden>
+          <div class="hint-item"><b>بيانات الدخول:</b></div>
+        </div>
+      </form>
+
+      <div class="login-footer">
+        <div class="small">© <span id="yearNow"></span> - تطوير استوديو NoorMedia</div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./script-login.js"></script>
+</body>
+</html>
